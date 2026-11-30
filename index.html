@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rapid Naming Game — Spaced Retrieval & Active Recall</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .dropzone {
+      border: 2px dashed #64748b;
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      background: #f8fafc;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .dropzone p {
+      margin: 6px 0;
+      color: var(--muted);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn.secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn.secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn.success {
+      background: var(--success);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .pool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .pool-thumb {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f8fafc;
+      aspect-ratio: 1 / 1;
+    }
+
+    .pool-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 0.85rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin-top: 14px;
+    }
+
+    label.group-label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .count-options,
+    .icon-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-chip {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .choice-chip.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .icon-chip {
+      font-size: 1.5rem;
+      padding: 8px 12px;
+    }
+
+    .game-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .round-badge {
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .trial-stage {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 16px;
+      margin: 18px 0;
+    }
+
+    .trial-card {
+      position: relative;
+      border: 3px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #fff;
+      cursor: pointer;
+      aspect-ratio: 4 / 3;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+
+    .trial-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .trial-card.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .trial-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #f8fafc;
+      display: block;
+    }
+
+    .tick-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--success);
+      color: #fff;
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .trial-card.correct .tick-badge {
+      display: flex;
+    }
+
+    .end-banner {
+      text-align: center;
+      padding: 28px 20px;
+      border-radius: 14px;
+      background: #f0fdf4;
+      border: 2px solid #86efac;
+      margin: 16px 0;
+    }
+
+    .end-icon-big {
+      font-size: 3.5rem;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .hint {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Rapid Naming Game</h1>
+        <p class="subtitle">Spaced retrieval &amp; active recall • 10 rounds • Therapist-guided photo trials</p>
+      </div>
+      <button id="resetAllBtn" class="btn secondary hidden" type="button">New Setup</button>
+    </header>
+
+    <!-- SETUP SECTION -->
+    <section id="setupSection" class="card">
+      <h2>1. Choose or Drag Trial Photos</h2>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drag and drop photos or click to choose">
+        <p><strong>Drag &amp; drop photos here</strong> or click below to select from your device</p>
+        <p class="hint">Tip: Select at least as many photos as your chosen items-per-round count (1–5) for varied spaced recall.</p>
+        <button id="chooseFilesBtn" class="btn" type="button">Choose Photos</button>
+        <input id="fileInput" type="file" accept="image/*" multiple />
+      </div>
+
+      <div id="poolGrid" class="pool-grid"></div>
+      <p id="poolCountText" class="hint">Selected photos: 0</p>
+
+      <hr style="border: none; border-top: 1px solid var(--border); margin: 22px 0;" />
+
+      <h2>2. Session Settings</h2>
+      <div class="controls-grid">
+        <div>
+          <span class="group-label">Photos per round (1 to 5):</span>
+          <div id="countOptions" class="count-options">
+            <button class="choice-chip" data-count="1" type="button">1</button>
+            <button class="choice-chip" data-count="2" type="button">2</button>
+            <button class="choice-chip active" data-count="3" type="button">3</button>
+            <button class="choice-chip" data-count="4" type="button">4</button>
+            <button class="choice-chip" data-count="5" type="button">5</button>
+          </div>
+        </div>
+
+        <div>
+          <span class="group-label">Child's end-of-round icon:</span>
+          <div id="iconOptions" class="icon-options">
+            <button class="choice-chip icon-chip active" data-icon="🌟" type="button" aria-label="Star">🌟</button>
+            <button class="choice-chip icon-chip" data-icon="🏆" type="button" aria-label="Trophy">🏆</button>
+            <button class="choice-chip icon-chip" data-icon="🚀" type="button" aria-label="Rocket">🚀</button>
+            <button class="choice-chip icon-chip" data-icon="🦄" type="button" aria-label="Unicorn">🦄</button>
+            <button class="choice-chip icon-chip" data-icon="🦖" type="button" aria-label="Dinosaur">🦖</button>
+            <button class="choice-chip icon-chip" data-icon="🎈" type="button" aria-label="Balloon">🎈</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top: 24px;">
+        <button id="startGameBtn" class="btn success" type="button" disabled>Start 10-Round Game</button>
+      </div>
+    </section>
+
+    <!-- GAME SECTION -->
+    <section id="gameSection" class="card hidden">
+      <div class="game-header">
+        <span id="roundBadge" class="round-badge">Round 1 of 10</span>
+        <span id="scoreSummary" class="hint">Correctly named this round: 0 / 3</span>
+      </div>
+
+      <p class="hint">Tap a photo when the child names it accurately to toggle the tick (✓).</p>
+
+      <div id="trialStage" class="trial-stage"></div>
+
+      <div id="roundCompleteBanner" class="end-banner hidden">
+        <span id="roundEndIcon" class="end-icon-big">🌟</span>
+        <strong id="roundCompleteText">Round Complete!</strong>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
+        <button id="nextRoundBtn" class="btn" type="button">Next Round</button>
+      </div>
+    </section>
+
+    <!-- SUMMARY SECTION -->
+    <section id="summarySection" class="card hidden">
+      <h2>Session Complete (10 Rounds)</h2>
+      <div class="end-banner">
+        <span id="finalIcon" class="end-icon-big">🌟</span>
+        <p id="finalStatsText" style="margin: 8px 0 0; font-size: 1.1rem; font-weight: 600;"></p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="playAgainBtn" class="btn success" type="button">Play Again (Same Photos)</button>
+        <button id="changePhotosBtn" class="btn secondary" type="button">Change Photos / Settings</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const TOTAL_ROUNDS = 10;
+
+    const state = {
+      photos: [], // { id, url, name }
+      photosPerRound: 3,
+      endIcon: "🌟",
+      currentRound: 1,
+      roundItems: [], // { id, url, name, namedCorrectly }
+      roundResults: [], // array of { round, correct, total }
+      recentOrder: []
+    };
+
+    const el = {
+      dropzone: document.getElementById("dropzone"),
+      chooseFilesBtn: document.getElementById("chooseFilesBtn"),
+      fileInput: document.getElementById("fileInput"),
+      poolGrid: document.getElementById("poolGrid"),
+      poolCountText: document.getElementById("poolCountText"),
+      countOptions: document.getElementById("countOptions"),
+      iconOptions: document.getElementById("iconOptions"),
+      startGameBtn: document.getElementById("startGameBtn"),
+      setupSection: document.getElementById("setupSection"),
+      gameSection: document.getElementById("gameSection"),
+      summarySection: document.getElementById("summarySection"),
+      resetAllBtn: document.getElementById("resetAllBtn"),
+      roundBadge: document.getElementById("roundBadge"),
+      scoreSummary: document.getElementById("scoreSummary"),
+      trialStage: document.getElementById("trialStage"),
+      roundCompleteBanner: document.getElementById("roundCompleteBanner"),
+      roundEndIcon: document.getElementById("roundEndIcon"),
+      roundCompleteText: document.getElementById("roundCompleteText"),
+      nextRoundBtn: document.getElementById("nextRoundBtn"),
+      finalIcon: document.getElementById("finalIcon"),
+      finalStatsText: document.getElementById("finalStatsText"),
+      playAgainBtn: document.getElementById("playAgainBtn"),
+      changePhotosBtn: document.getElementById("changePhotosBtn")
+    };
+
+    function addFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
+      files.forEach((file) => {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const url = URL.createObjectURL(file);
+        state.photos.push({ id, url, name: file.name });
+      });
+      renderPool();
+    }
+
+    function removePhoto(id) {
+      const idx = state.photos.findIndex((p) => p.id === id);
+      if (idx !== -1) {
+        URL.revokeObjectURL(state.photos[idx].url);
+        state.photos.splice(idx, 1);
+        renderPool();
+      }
+    }
+
+    function renderPool() {
+      el.poolGrid.innerHTML = "";
+      state.photos.forEach((photo) => {
+        const wrap = document.createElement("div");
+        wrap.className = "pool-thumb";
+
+        const img = document.createElement("img");
+        img.src = photo.url;
+        img.alt = photo.name;
+
+        const btn = document.createElement("button");
+        btn.className = "remove-btn";
+        btn.type = "button";
+        btn.title = "Remove photo";
+        btn.textContent = "×";
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          removePhoto(photo.id);
+        });
+
+        wrap.appendChild(img);
+        wrap.appendChild(btn);
+        el.poolGrid.appendChild(wrap);
+      });
+
+      el.poolCountText.textContent = `Selected photos: ${state.photos.length}`;
+      el.startGameBtn.disabled = state.photos.length === 0;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Spaced-retrieval-friendly selection: prioritizes items not shown most recently, then randomizes order
+    function buildRoundItems() {
+      const count = Math.min(state.photosPerRound, state.photos.length);
+      const ranked = [...state.photos].sort((a, b) => {
+        const lastA = state.recentOrder.lastIndexOf(a.id);
+        const lastB = state.recentOrder.lastIndexOf(b.id);
+        const scoreA = lastA === -1 ? -999 : lastA + (Math.random() - 0.5) * 2;
+        const scoreB = lastB === -1 ? -999 : lastB + (Math.random() - 0.5) * 2;
+        return scoreA - scoreB;
+      });
+
+      const chosen = shuffleArray(ranked.slice(0, count));
+      chosen.forEach((item) => state.recentOrder.push(item.id));
+
+      return chosen.map((item) => ({
+        ...item,
+        namedCorrectly: false
+      }));
+    }
+
+    function renderRound() {
+      el.roundBadge.textContent = `Round ${state.currentRound} of ${TOTAL_ROUNDS}`;
+      el.roundCompleteBanner.classList.add("hidden");
+      el.nextRoundBtn.textContent =
+        state.currentRound === TOTAL_ROUNDS ? "Finish Session" : "Next Round";
+
+      el.trialStage.innerHTML = "";
+      state.roundItems.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "trial-card" + (item.namedCorrectly ? " correct" : "");
+        card.setAttribute("role", "button");
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("aria-pressed", String(item.namedCorrectly));
+        card.setAttribute("aria-label", `Trial photo ${index + 1}, tap to mark named correctly`);
+
+        const img = document.createElement("img");
+        img.src = item.url;
+        img.alt = `Trial photo ${index + 1}`;
+
+        const tick = document.createElement("span");
+        tick.className = "tick-badge";
+        tick.textContent = "✓";
+
+        card.appendChild(img);
+        card.appendChild(tick);
+
+        const toggleCorrect = () => {
+          item.namedCorrectly = !item.namedCorrectly;
+          card.classList.toggle("correct", item.namedCorrectly);
+          card.setAttribute("aria-pressed", String(item.namedCorrectly));
+          updateRoundScore();
+        };
+
+        card.addEventListener("click", toggleCorrect);
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleCorrect();
+          }
+        });
+
+        el.trialStage.appendChild(card);
+      });
+
+      updateRoundScore();
+    }
+
+    function updateRoundScore() {
+      const correctCount = state.roundItems.filter((i) => i.namedCorrectly).length;
+      const totalCount = state.roundItems.length;
+      el.scoreSummary.textContent = `Correctly named this round: ${correctCount} / ${totalCount}`;
+      el.roundEndIcon.textContent = state.endIcon;
+      el.roundCompleteText.textContent = `Round ${state.currentRound} End Marker: ${state.endIcon} (${correctCount}/${totalCount} named)`;
+      el.roundCompleteBanner.classList.remove("hidden");
+    }
+
+    function startSession() {
+      state.currentRound = 1;
+      state.roundResults = [];
+      state.recentOrder = [];
+      state.roundItems = buildRoundItems();
+
+      el.setupSection.classList.add("hidden");
+      el.summarySection.classList.add("hidden");
+      el.gameSection.classList.remove("hidden");
+      el.resetAllBtn.classList.remove("hidden");
+
+      renderRound();
+    }
+
+    function handleNextRound() {
+      const correctCount = state.roundItems.filter((i) => i.namedCorrectly).length;
+      state.roundResults.push({
+        round: state.currentRound,
+        correct: correctCount,
+        total: state.roundItems.length
+      });
+
+      if (state.currentRound < TOTAL_ROUNDS) {
+        state.currentRound += 1;
+        state.roundItems = buildRoundItems();
+        renderRound();
+      } else {
+        showSummary();
+      }
+    }
+
+    function showSummary() {
+      el.gameSection.classList.add("hidden");
+      el.summarySection.classList.remove("hidden");
+
+      const totalCorrect = state.roundResults.reduce((sum, r) => sum + r.correct, 0);
+      const totalTrials = state.roundResults.reduce((sum, r) => sum + r.total, 0);
+
+      el.finalIcon.textContent = state.endIcon;
+      el.finalStatsText.textContent = `Completed all ${TOTAL_ROUNDS} rounds • Total named with tick: ${totalCorrect} / ${totalTrials}`;
+    }
+
+    // Event listeners
+    el.chooseFilesBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      el.fileInput.click();
+    });
+
+    el.dropzone.addEventListener("click", () => el.fileInput.click());
+    el.dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        el.fileInput.click();
+      }
+    });
+
+    el.dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      el.dropzone.classList.add("dragover");
+    });
+
+    el.dropzone.addEventListener("dragleave", () => {
+      el.dropzone.classList.remove("dragover");
+    });
+
+    el.dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      el.dropzone.classList.remove("dragover");
+      addFiles(e.dataTransfer.files);
+    });
+
+    el.fileInput.addEventListener("change", (e) => {
+      addFiles(e.target.files);
+      el.fileInput.value = "";
+    });
+
+    el.countOptions.querySelectorAll(".choice-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el.countOptions.querySelectorAll(".choice-chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.photosPerRound = Number(btn.dataset.count);
+      });
+    });
+
+    el.iconOptions.querySelectorAll(".choice-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        el.iconOptions.querySelectorAll(".choice-chip").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.endIcon = btn.dataset.icon;
+        if (!el.roundCompleteBanner.classList.contains("hidden")) {
+          updateRoundScore();
+        }
+      });
+    });
+
+    el.startGameBtn.addEventListener("click", startSession);
+    el.nextRoundBtn.addEventListener("click", handleNextRound);
+    el.playAgainBtn.addEventListener("click", startSession);
+
+    const backToSetup = () => {
+      el.gameSection.classList.add("hidden");
+      el.summarySection.classList.add("hidden");
+      el.setupSection.classList.remove("hidden");
+    };
+
+    el.changePhotosBtn.addEventListener("click", backToSetup);
+    el.resetAllBtn.addEventListener("click", backToSetup);
+  </script>
+</body>
+</html>

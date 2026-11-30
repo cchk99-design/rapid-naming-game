@@ -551,7 +551,8 @@
       currentRound: 1,
       roundTrials: [], // { slotId, photoId, url, ticked }
       roundHistory: [], // { round, ticked, total, isFullAccuracy, trials: [...] }
-      recentPhotoIds: [] // tracks recent exposures for spaced recall
+      recentPhotoIds: [], // tracks recent exposures for spaced recall
+      autoAdvanceTimerId: null // tracks pending 100%-accuracy auto-advance timer
     };
 
     // Cached DOM references
@@ -665,6 +666,7 @@
     }
 
     function navigateTo(pageKey) {
+      clearAutoAdvanceTimer();
       dom.photoPage.classList.add("hidden");
       dom.setupPage.classList.add("hidden");
       dom.gamePage.classList.add("hidden");
@@ -841,6 +843,26 @@
       return appState.roundTrials.every((t) => t.ticked);
     }
 
+    function clearAutoAdvanceTimer() {
+      if (appState.autoAdvanceTimerId !== null) {
+        clearTimeout(appState.autoAdvanceTimerId);
+        appState.autoAdvanceTimerId = null;
+      }
+    }
+
+    function scheduleAutoAdvanceOnFullAccuracy() {
+      clearAutoAdvanceTimer();
+      if (!isCurrentRoundFullAccuracy()) return;
+
+      // Brief delay so the child sees the full-photo tick, hears the chime, and sees the lit-up icon
+      appState.autoAdvanceTimerId = setTimeout(() => {
+        appState.autoAdvanceTimerId = null;
+        if (!dom.gamePage.classList.contains("hidden") && isCurrentRoundFullAccuracy()) {
+          handleAdvanceRound();
+        }
+      }, 900);
+    }
+
     /**
      * Renders 10 round icons above trials:
      * - Completed rounds: lit if 100% accurate, black-and-white if not 100%.
@@ -886,6 +908,7 @@
     }
 
     function renderGameRound() {
+      clearAutoAdvanceTimer();
       dom.roundPill.textContent = `第 ${appState.currentRound} / ${TOTAL_ROUNDS} 回合`;
       dom.roundEndIconDisplay.textContent = appState.endIcon;
       dom.advanceRoundBtn.textContent =
@@ -944,6 +967,11 @@
             playTickChime();
           }
           updateRoundTickStatus();
+          if (nextState && isCurrentRoundFullAccuracy()) {
+            scheduleAutoAdvanceOnFullAccuracy();
+          } else {
+            clearAutoAdvanceTimer();
+          }
         };
 
         card.addEventListener("click", toggleTick);
@@ -982,6 +1010,7 @@
     }
 
     function handleAdvanceRound() {
+      clearAutoAdvanceTimer();
       const tickedCount = appState.roundTrials.filter((t) => t.ticked).length;
       const totalCount = appState.roundTrials.length;
       const isFullAccuracy = totalCount > 0 && tickedCount === totalCount;

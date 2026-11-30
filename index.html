@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>快速命名遊戲 — 間隔提取與主動回憶</title>
+  <title>快速命名遊戲 </title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Custom typography and clinical theme styling */
@@ -226,7 +226,7 @@
           快速命名遊戲
         </h1>
         <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-          間隔提取與主動回憶 • 共 10 回合 • 言語治療訓練工具
+          • 共 10 回合 • 
         </p>
       </div>
 
@@ -304,12 +304,12 @@
         <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
       </div>
 
-      <!-- Selected Photo Thumbnails + Per-Photo Frequency Weight -->
-      <div id="photoPoolGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-6"></div>
+      <!-- Selected Photo Thumbnails + Top-Right Star Frequency Boost -->
+      <div id="photoPoolGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-6"></div>
 
       <div class="mt-7 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <p class="text-xs sm:text-sm text-slate-500">
-          請至少選擇 1 張相片，然後前往回合與背景設定。
+          請至少選擇 1 張相片，然後前往回合與背景設定。按相片右上角 ⭐ 可提高該相片出現頻次。
         </p>
         <button
           id="goToSetupBtn"
@@ -529,12 +529,12 @@
         <div id="summaryIconsGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 max-w-2xl mx-auto"></div>
       </div>
 
-      <!-- Practiced Nouns & Accuracy Per Photo -->
+      <!-- Practiced Photos & Accuracy Per Photo (Photos Only, No Name Labels) -->
       <div class="mb-6">
         <h3 class="display-font text-lg sm:text-xl font-bold text-slate-900 mb-3">
-          已練習名詞相片與正確率
+          已練習相片與正確率
         </h3>
-        <div id="nounSummaryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="nounSummaryGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4"></div>
       </div>
 
       <!-- Per-Round Detail Strip -->
@@ -572,13 +572,13 @@
 
     // Application state
     const appState = {
-      photos: [], // { id, url, name, nounLabel, frequency }
+      photos: [], // { id, url, boosted }
       photosPerRound: 3, // 1 to 5
       endIcon: "⭐",
       bgTheme: "theme-meadow",
       soundEnabled: true,
       currentRound: 1,
-      roundTrials: [], // { slotId, photoId, url, nounLabel, ticked }
+      roundTrials: [], // { slotId, photoId, url, ticked }
       roundHistory: [], // { round, ticked, total, isFullAccuracy, trials: [...] }
       recentPhotoIds: [] // tracks recent exposures for spaced recall
     };
@@ -638,10 +638,85 @@
     };
 
     // Web Audio API sound generator (no external audio URLs required)
-    function deriveDefaultNounFromFilename(filename) {
-      if (!filename) return "未命名詞彙";
-      const withoutExt = filename.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " ").trim();
-      return withoutExt || "未命名詞彙";
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTickChime() {
+      if (!appState.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        const notes = [587.33, 880]; // D5 -> A5 bright positive chime
+
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.28);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.3);
+        });
+      } catch (err) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function showBanner(msg) {
+      dom.messageBanner.textContent = msg;
+      dom.messageBanner.classList.remove("hidden");
+      clearTimeout(showBanner._timer);
+      showBanner._timer = setTimeout(() => {
+        dom.messageBanner.classList.add("hidden");
+      }, 3200);
+    }
+
+    function applyBackgroundTheme(themeClass) {
+      appState.bgTheme = themeClass;
+      document.body.classList.remove("theme-meadow", "theme-planet", "theme-sky");
+      document.body.classList.add(themeClass);
+    }
+
+    function navigateTo(pageKey) {
+      dom.photoPage.classList.add("hidden");
+      dom.setupPage.classList.add("hidden");
+      dom.gamePage.classList.add("hidden");
+      dom.summaryPage.classList.add("hidden");
+
+      if (pageKey === "photo") {
+        dom.photoPage.classList.remove("hidden");
+        dom.topResetBtn.classList.add("hidden");
+      } else if (pageKey === "setup") {
+        dom.setupPage.classList.remove("hidden");
+        dom.topResetBtn.classList.remove("hidden");
+      } else if (pageKey === "game") {
+        dom.gamePage.classList.remove("hidden");
+        dom.topResetBtn.classList.remove("hidden");
+      } else if (pageKey === "summary") {
+        dom.summaryPage.classList.remove("hidden");
+        dom.topResetBtn.classList.remove("hidden");
+      }
     }
 
     // Photo management
@@ -658,9 +733,7 @@
         appState.photos.push({
           id,
           url,
-          name: file.name,
-          nounLabel: deriveDefaultNounFromFilename(file.name),
-          frequency: 1
+          boosted: false
         });
       });
 
@@ -676,92 +749,63 @@
       }
     }
 
+    function togglePhotoBoost(id) {
+      const target = appState.photos.find((p) => p.id === id);
+      if (target) {
+        target.boosted = !target.boosted;
+        renderPhotoPool();
+      }
+    }
+
     function renderPhotoPool() {
       dom.photoPoolGrid.innerHTML = "";
 
       appState.photos.forEach((photo, idx) => {
         const card = document.createElement("div");
-        card.className = "rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-sm flex flex-col";
-
-        const imgWrap = document.createElement("div");
-        imgWrap.className = "relative aspect-[4/3] bg-slate-100 overflow-hidden";
+        card.className =
+          "rounded-2xl overflow-hidden border-2 bg-slate-50 shadow-sm relative aspect-[4/3] " +
+          (photo.boosted ? "border-amber-400 ring-2 ring-amber-200" : "border-slate-200");
 
         const img = document.createElement("img");
         img.src = photo.url;
-        img.alt = photo.nounLabel || `已選題目相片 ${idx + 1}`;
+        img.alt = `已選題目相片 ${idx + 1}`;
         img.className = "w-full h-full object-cover";
         img.onerror = () => {
           img.src = "https://placehold.co/320x240/e2e8f0/334155?text=相片";
         };
 
+        // Top-right star icon button to boost photo appearance frequency
+        const starBtn = document.createElement("button");
+        starBtn.type = "button";
+        starBtn.title = photo.boosted ? "已提高出現頻次（再按取消）" : "按星號提高出現頻次";
+        starBtn.setAttribute("aria-label", `第 ${idx + 1} 張相片提高出現頻次`);
+        starBtn.setAttribute("aria-pressed", String(photo.boosted));
+        starBtn.className =
+          "absolute top-2 right-10 w-8 h-8 rounded-full flex items-center justify-center text-base shadow transition cursor-pointer " +
+          (photo.boosted
+            ? "bg-amber-400 text-slate-950 scale-105"
+            : "bg-slate-900/65 text-white/60 hover:text-amber-300 grayscale");
+        starBtn.textContent = "⭐";
+        starBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          togglePhotoBoost(photo.id);
+        });
+
         const delBtn = document.createElement("button");
         delBtn.type = "button";
         delBtn.title = "移除相片";
         delBtn.setAttribute("aria-label", `移除第 ${idx + 1} 張相片`);
-        delBtn.className = "absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-sm font-bold flex items-center justify-center transition cursor-pointer";
+        delBtn.className =
+          "absolute top-2 right-2 w-8 h-8 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-sm font-bold flex items-center justify-center transition cursor-pointer";
         delBtn.textContent = "×";
         delBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           removePhotoById(photo.id);
         });
 
-        imgWrap.appendChild(img);
-        imgWrap.appendChild(delBtn);
-
-        const metaBox = document.createElement("div");
-        metaBox.className = "p-3 space-y-2.5 flex-1 flex flex-col justify-between";
-
-        const nounGroup = document.createElement("div");
-        const nounLabelEl = document.createElement("label");
-        nounLabelEl.className = "block text-xs font-bold text-slate-600 mb-1";
-        nounLabelEl.textContent = "名詞名稱（用於總結）：";
-
-        const nounInput = document.createElement("input");
-        nounInput.type = "text";
-        nounInput.value = photo.nounLabel;
-        nounInput.placeholder = "例如：廁所、超級市場";
-        nounInput.className = "w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:border-indigo-500";
-        nounInput.addEventListener("input", (e) => {
-          photo.nounLabel = e.target.value.trim() || deriveDefaultNounFromFilename(photo.name);
-        });
-
-        nounGroup.appendChild(nounLabelEl);
-        nounGroup.appendChild(nounInput);
-
-        // Frequency weight selector (1x to 5x)
-        const freqGroup = document.createElement("div");
-        const freqLabel = document.createElement("div");
-        freqLabel.className = "block text-xs font-bold text-slate-600 mb-1";
-        freqLabel.textContent = "出現頻次權重：";
-
-        const freqBtnsWrap = document.createElement("div");
-        freqBtnsWrap.className = "grid grid-cols-5 gap-1";
-
-        [1, 2, 3, 4, 5].forEach((weightVal) => {
-          const fBtn = document.createElement("button");
-          fBtn.type = "button";
-          const isSelected = photo.frequency === weightVal;
-          fBtn.className =
-            "py-1 rounded-lg text-xs font-bold border transition cursor-pointer " +
-            (isSelected
-              ? "bg-indigo-600 text-white border-indigo-600"
-              : "bg-white text-slate-700 border-slate-300 hover:border-indigo-400");
-          fBtn.textContent = `${weightVal}x`;
-          fBtn.addEventListener("click", () => {
-            photo.frequency = weightVal;
-            renderPhotoPool();
-          });
-          freqBtnsWrap.appendChild(fBtn);
-        });
-
-        freqGroup.appendChild(freqLabel);
-        freqGroup.appendChild(freqBtnsWrap);
-
-        metaBox.appendChild(nounGroup);
-        metaBox.appendChild(freqGroup);
-
-        card.appendChild(imgWrap);
-        card.appendChild(metaBox);
+        card.appendChild(img);
+        card.appendChild(starBtn);
+        card.appendChild(delBtn);
         dom.photoPoolGrid.appendChild(card);
       });
 
@@ -782,8 +826,8 @@
 
     /**
      * Generates `photosPerRound` (1..5) trial slots for a round.
-     * Respects per-photo frequency weight (1x..5x), allows repeats within a round
-     * (e.g., 1 photo shown 5 times), balances spaced recall, and shuffles order.
+     * Starred photos receive a higher appearance weight so they appear more frequently,
+     * allows repeats within a round, balances spaced recall, and shuffles order.
      */
     function generateRoundTrials() {
       const slotCount = appState.photosPerRound;
@@ -793,10 +837,10 @@
       const pickedPhotos = [];
       for (let s = 0; s < slotCount; s++) {
         const candidates = pool.map((photo) => {
-          const weightMultiplier = Math.max(1, Number(photo.frequency) || 1);
+          const boostMultiplier = photo.boosted ? 3.2 : 1.0;
           const lastSeenIdx = appState.recentPhotoIds.lastIndexOf(photo.id);
-          const spacingBoost = lastSeenIdx === -1 ? 1.35 : Math.min(1.4, 0.75 + (appState.recentPhotoIds.length - lastSeenIdx) * 0.12);
-          const effectiveWeight = weightMultiplier * spacingBoost * (0.75 + Math.random() * 0.5);
+          const spacingBoost = lastSeenIdx === -1 ? 1.25 : Math.min(1.35, 0.8 + (appState.recentPhotoIds.length - lastSeenIdx) * 0.1);
+          const effectiveWeight = boostMultiplier * spacingBoost * (0.8 + Math.random() * 0.4);
           return { photo, effectiveWeight };
         });
 
@@ -822,7 +866,6 @@
         slotId: `r${appState.currentRound}-slot${index}-${Math.random().toString(36).slice(2, 6)}`,
         photoId: photo.id,
         url: photo.url,
-        nounLabel: photo.nounLabel || deriveDefaultNounFromFilename(photo.name),
         ticked: false
       }));
     }
@@ -899,7 +942,7 @@
 
         const img = document.createElement("img");
         img.src = trial.url;
-        img.alt = trial.nounLabel || `題目相片 ${index + 1}`;
+        img.alt = `題目相片 ${index + 1}`;
         img.className = "w-full h-full object-contain bg-slate-50";
         img.onerror = () => {
           img.src = "https://placehold.co/400x300/e2e8f0/334155?text=題目相片";
@@ -1000,7 +1043,6 @@
         trials: appState.roundTrials.map((t) => ({
           photoId: t.photoId,
           url: t.url,
-          nounLabel: t.nounLabel,
           ticked: t.ticked
         }))
       });
@@ -1049,13 +1091,12 @@
         dom.summaryIconsGrid.appendChild(iconCard);
       });
 
-      // Aggregate per-photo/noun stats across all 10 rounds
+      // Aggregate per-photo stats across all 10 rounds (photo + accuracy rate only, no text name)
       const statsByPhotoId = new Map();
       appState.photos.forEach((p) => {
         statsByPhotoId.set(p.id, {
           photoId: p.id,
           url: p.url,
-          nounLabel: p.nounLabel || deriveDefaultNounFromFilename(p.name),
           shownCount: 0,
           correctCount: 0
         });
@@ -1067,7 +1108,6 @@
             statsByPhotoId.set(t.photoId, {
               photoId: t.photoId,
               url: t.url,
-              nounLabel: t.nounLabel,
               shownCount: 0,
               correctCount: 0
             });
@@ -1085,43 +1125,28 @@
         const accPct = stat.shownCount > 0 ? Math.round((stat.correctCount / stat.shownCount) * 100) : 0;
 
         const card = document.createElement("div");
-        card.className = "rounded-2xl border border-slate-200 bg-slate-50 p-3.5 flex items-center gap-3.5 shadow-sm";
+        card.className = "rounded-2xl border border-slate-200 bg-slate-50 p-3 flex flex-col items-center gap-2.5 shadow-sm";
 
         const thumb = document.createElement("img");
         thumb.src = stat.url;
-        thumb.alt = stat.nounLabel;
-        thumb.className = "w-20 h-20 rounded-xl object-cover border border-slate-200 bg-white shrink-0";
+        thumb.alt = "已練習相片";
+        thumb.className = "w-full aspect-[4/3] rounded-xl object-cover border border-slate-200 bg-white";
         thumb.onerror = () => {
-          thumb.src = "https://placehold.co/120x120/e2e8f0/334155?text=名詞";
+          thumb.src = "https://placehold.co/240x180/e2e8f0/334155?text=相片";
         };
-
-        const info = document.createElement("div");
-        info.className = "min-w-0 flex-1";
-
-        const nounTitle = document.createElement("div");
-        nounTitle.className = "display-font text-base font-bold text-slate-900 truncate";
-        nounTitle.textContent = stat.nounLabel;
-
-        const countLine = document.createElement("div");
-        countLine.className = "text-xs text-slate-600 mt-0.5";
-        countLine.textContent = `出現次數：${stat.shownCount} 次 • 答對：${stat.correctCount} 次`;
 
         const accBadge = document.createElement("div");
         accBadge.className =
-          "inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold " +
+          "px-3 py-1 rounded-full text-xs sm:text-sm font-bold " +
           (accPct === 100
             ? "bg-emerald-100 text-emerald-800"
             : accPct >= 50
             ? "bg-amber-100 text-amber-800"
             : "bg-slate-200 text-slate-700");
-        accBadge.textContent = `正確率：${accPct}%`;
-
-        info.appendChild(nounTitle);
-        info.appendChild(countLine);
-        info.appendChild(accBadge);
+        accBadge.textContent = `正確率：${accPct}%（${stat.correctCount}/${stat.shownCount}）`;
 
         card.appendChild(thumb);
-        card.appendChild(info);
+        card.appendChild(accBadge);
         dom.nounSummaryGrid.appendChild(card);
       });
 

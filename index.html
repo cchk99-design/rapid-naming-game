@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>快速命名遊戲 </title>
+  <title>快速命名遊戲 — 間隔提取與主動回憶</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Custom typography and clinical theme styling */
@@ -184,16 +184,16 @@
       flex-direction: row;
       flex-wrap: nowrap;
       align-items: stretch;
-      gap: 14px;
+      gap: 16px;
       overflow-x: auto;
-      padding-bottom: 10px;
+      padding-bottom: 8px;
       scroll-snap-type: x proximity;
     }
 
     .horizontal-trial-card {
       flex: 1 1 0;
-      min-width: 175px;
-      max-width: 280px;
+      min-width: 250px;
+      max-width: 520px;
       scroll-snap-align: start;
     }
 
@@ -218,15 +218,15 @@
     <span class="star-dot" style="top: 72%; left: 88%; animation-delay: 1.9s;"></span>
   </div>
 
-  <div class="app-shell max-w-5xl mx-auto">
+  <div class="app-shell max-w-6xl mx-auto">
     <!-- Top Header Bar -->
-    <header class="bg-white/90 backdrop-blur-md border border-white/70 rounded-2xl p-4 sm:p-5 mb-5 shadow-lg flex flex-wrap items-center justify-between gap-3">
+    <header class="bg-white/90 backdrop-blur-md border border-white/70 rounded-2xl p-3 sm:p-4 mb-3 shadow-md flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h1 class="display-font text-2xl sm:text-3xl font-bold text-slate-900">
+        <h1 class="display-font text-xl sm:text-2xl font-bold text-slate-900">
           快速命名遊戲
         </h1>
-        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
-           • 共 10 回合 • 
+        <p class="text-xs text-slate-600">
+          間隔提取與主動回憶 • 共 10 回合 • 言語治療訓練工具
         </p>
       </div>
 
@@ -349,7 +349,7 @@
             每回合顯示多少張相片？（1 至 5 張）
           </label>
           <p class="text-xs sm:text-sm text-slate-600 mb-3">
-            同一回合內相片可重複出現並以隨機次序排列（例如只選 1 張相片亦可顯示 5 次）。遊戲全程共 10 回合。
+            同一回合內相片可重複出現並以隨機次序排列，以配合間隔提取訓練（例如只選 1 張相片亦可顯示 5 次）。遊戲全程共 10 回合。
           </p>
           <div id="roundCountGroup" class="grid grid-cols-5 gap-2 sm:gap-3 max-w-md">
             <button type="button" data-count="1" class="round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-slate-300 bg-white text-slate-800 hover:border-indigo-400 transition cursor-pointer">1</button>
@@ -368,36 +368,36 @@
           <p class="text-xs sm:text-sm text-slate-600 mb-3">
             讓小朋友挑選一個喜歡的圖示（每回合正確率達 100% 時圖示會亮起，未達 100% 則為黑白）：
           </p>
-          <div id="endIconGroup" class="grid grid-cols-5 sm:grid-cols-10 gap-2 sm:gap-2.5">
-            <button type="button" data-icon="🚗" aria-label="汽車" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🚗</span>
+          <div id="endIconGroup" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2">
+            <button type="button" data-icon="🚗" aria-label="汽車" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🚗</span>
             </button>
-            <button type="button" data-icon="🌸" aria-label="花朵" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🌸</span>
+            <button type="button" data-icon="🌸" aria-label="花朵" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🌸</span>
             </button>
-            <button type="button" data-icon="❤️" aria-label="紅心" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">❤️</span>
+            <button type="button" data-icon="❤️" aria-label="紅心" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">❤️</span>
             </button>
-            <button type="button" data-icon="🐰" aria-label="小兔" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🐰</span>
+            <button type="button" data-icon="🐰" aria-label="小兔" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🐰</span>
             </button>
-            <button type="button" data-icon="🚀" aria-label="火箭" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🚀</span>
+            <button type="button" data-icon="🚀" aria-label="火箭" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🚀</span>
             </button>
-            <button type="button" data-icon="🍎" aria-label="蘋果" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🍎</span>
+            <button type="button" data-icon="🍎" aria-label="蘋果" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🍎</span>
             </button>
-            <button type="button" data-icon="⭐" aria-label="星星" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">⭐</span>
+            <button type="button" data-icon="⭐" aria-label="星星" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">⭐</span>
             </button>
-            <button type="button" data-icon="🚂" aria-label="火車" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🚂</span>
+            <button type="button" data-icon="🚂" aria-label="火車" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🚂</span>
             </button>
-            <button type="button" data-icon="🐱" aria-label="小貓" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🐱</span>
+            <button type="button" data-icon="🐱" aria-label="小貓" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🐱</span>
             </button>
-            <button type="button" data-icon="🐶" aria-label="小狗" class="end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
-              <span class="text-3xl leading-none select-none">🐶</span>
+            <button type="button" data-icon="🐶" aria-label="小狗" class="end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer">
+              <span class="text-xl leading-none select-none">🐶</span>
             </button>
           </div>
         </div>
@@ -448,62 +448,38 @@
     </section>
 
     <!-- PAGE 3: 10-ROUND RAPID NAMING GAME STAGE -->
-    <section id="gamePage" class="hidden bg-white/90 backdrop-blur-md border-2 border-white/80 rounded-3xl p-4 sm:p-7 shadow-2xl">
-      <!-- Round Progress Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div class="flex items-center gap-2.5 flex-wrap">
-          <span id="roundPill" class="display-font px-4 py-1.5 rounded-full bg-indigo-600 text-white font-bold text-base sm:text-lg shadow">
-            第 1 / 10 回合
-          </span>
-          <span id="roundTickCounter" class="px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-sm border border-emerald-300">
-            已答對剔號：0 / 3
-          </span>
-        </div>
-
-        <span id="roundAccuracyBadge" class="px-3.5 py-1.5 rounded-full bg-slate-100 text-slate-800 font-bold text-sm border border-slate-200">
-          本回合正確率：0%
+    <section id="gamePage" class="hidden bg-white/90 backdrop-blur-md border-2 border-white/80 rounded-3xl p-3 sm:p-4 shadow-2xl">
+      <!-- Compact Round Header -->
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span id="roundPill" class="display-font px-3.5 py-1 rounded-full bg-indigo-600 text-white font-bold text-sm sm:text-base shadow">
+          第 1 / 10 回合
+        </span>
+        <span id="litCountPreview" class="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full border border-slate-200">
+          已亮起：0 / 10
         </span>
       </div>
 
-      <!-- 10 Icons Displayed ABOVE Trial Photos (100% accuracy lights up, otherwise black-and-white) -->
-      <div class="bg-slate-50/90 border border-slate-200 rounded-2xl p-3 sm:p-4 mb-4">
-        <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
-          <span>10 回合圖示進度（該回合 100% 全對即亮起，否則為黑白）</span>
-          <span id="litCountPreview">已亮起：0 / 10</span>
-        </div>
-        <div id="topTenIconsBar" class="grid grid-cols-10 gap-1.5 sm:gap-2" aria-label="10 回合圖示列"></div>
+      <!-- Compact 10 Icons Displayed ABOVE Trial Photos (100% accuracy lights up, otherwise black-and-white) -->
+      <div class="bg-slate-50/90 border border-slate-200 rounded-xl p-1.5 mb-2.5">
+        <div id="topTenIconsBar" class="grid grid-cols-10 gap-1" aria-label="10 回合圖示列"></div>
       </div>
 
-      <p class="text-xs sm:text-sm font-medium text-slate-700 mb-3">
-        當小朋友正確說出相片名稱時，請點擊相片以顯示全版剔號（✓）與提示音效；再點一下可取消。
-      </p>
+      <!-- Enlarged Horizontal Photo Trials Stage -->
+      <div id="trialStage" class="horizontal-trial-row my-1"></div>
 
-      <!-- Horizontal Photo Trials Stage -->
-      <div id="trialStage" class="horizontal-trial-row my-4"></div>
-
-      <!-- End-of-Round Action Bar -->
+      <!-- Clean End-of-Round Action Bar (no per-round accuracy or tick summary text) -->
       <div
         id="roundEndBanner"
-        class="pop-in mt-6 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow"
+        class="mt-3 rounded-2xl border border-amber-200/80 bg-white/85 px-3.5 py-2 flex items-center justify-between gap-3 shadow-sm"
       >
-        <div class="flex items-center gap-3">
-          <div id="roundEndIconDisplay" class="text-4xl sm:text-5xl select-none drop-shadow" aria-hidden="true">
-            ⭐
-          </div>
-          <div>
-            <div id="roundEndTitle" class="display-font text-base sm:text-lg font-bold text-slate-900">
-              第 1 回合完成狀態
-            </div>
-            <div id="roundEndSubtitle" class="text-xs sm:text-sm text-slate-600">
-              已標記剔號：0 / 3 張
-            </div>
-          </div>
+        <div id="roundEndIconDisplay" class="text-lg sm:text-xl select-none" aria-hidden="true">
+          ⭐
         </div>
 
         <button
           id="advanceRoundBtn"
           type="button"
-          class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-md transition cursor-pointer"
+          class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base shadow transition cursor-pointer"
         >
           下一回合 →
         </button>
@@ -614,15 +590,11 @@
 
       // Game page controls
       roundPill: document.getElementById("roundPill"),
-      roundTickCounter: document.getElementById("roundTickCounter"),
-      roundAccuracyBadge: document.getElementById("roundAccuracyBadge"),
       litCountPreview: document.getElementById("litCountPreview"),
       topTenIconsBar: document.getElementById("topTenIconsBar"),
       trialStage: document.getElementById("trialStage"),
       roundEndBanner: document.getElementById("roundEndBanner"),
       roundEndIconDisplay: document.getElementById("roundEndIconDisplay"),
-      roundEndTitle: document.getElementById("roundEndTitle"),
-      roundEndSubtitle: document.getElementById("roundEndSubtitle"),
       advanceRoundBtn: document.getElementById("advanceRoundBtn"),
 
       // Summary page controls
@@ -774,14 +746,14 @@
           img.src = "https://placehold.co/320x240/e2e8f0/334155?text=相片";
         };
 
-        // Top-right star icon button to boost photo appearance frequency
+        // Top-right star icon button to boost photo appearance frequency (compact)
         const starBtn = document.createElement("button");
         starBtn.type = "button";
         starBtn.title = photo.boosted ? "已提高出現頻次（再按取消）" : "按星號提高出現頻次";
         starBtn.setAttribute("aria-label", `第 ${idx + 1} 張相片提高出現頻次`);
         starBtn.setAttribute("aria-pressed", String(photo.boosted));
         starBtn.className =
-          "absolute top-2 right-10 w-8 h-8 rounded-full flex items-center justify-center text-base shadow transition cursor-pointer " +
+          "absolute top-1.5 right-8 w-6 h-6 rounded-full flex items-center justify-center text-xs shadow transition cursor-pointer " +
           (photo.boosted
             ? "bg-amber-400 text-slate-950 scale-105"
             : "bg-slate-900/65 text-white/60 hover:text-amber-300 grayscale");
@@ -796,7 +768,7 @@
         delBtn.title = "移除相片";
         delBtn.setAttribute("aria-label", `移除第 ${idx + 1} 張相片`);
         delBtn.className =
-          "absolute top-2 right-2 w-8 h-8 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-sm font-bold flex items-center justify-center transition cursor-pointer";
+          "absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-xs font-bold flex items-center justify-center transition cursor-pointer";
         delBtn.textContent = "×";
         delBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -888,7 +860,7 @@
       for (let r = 1; r <= TOTAL_ROUNDS; r++) {
         const iconBox = document.createElement("div");
         iconBox.className =
-          "round-icon-slot flex items-center justify-center py-2 sm:py-2.5 rounded-xl border-2 text-2xl sm:text-3xl select-none ";
+          "round-icon-slot flex items-center justify-center py-0.5 sm:py-1 rounded-md border text-sm sm:text-base leading-none select-none ";
 
         const completedEntry = appState.roundHistory.find((h) => h.round === r);
         let shouldBeLit = false;
@@ -904,10 +876,10 @@
         if (shouldBeLit) {
           litCount += 1;
           iconBox.className += "icon-lit";
-          iconBox.title = `第 ${r} 回合：100% 全對（已亮起）`;
+          iconBox.title = `第 ${r} 回合：已亮起`;
         } else {
           iconBox.className += "icon-bw";
-          iconBox.title = `第 ${r} 回合：未達 100% 全對（黑白）`;
+          iconBox.title = `第 ${r} 回合：黑白`;
         }
 
         const span = document.createElement("span");
@@ -928,12 +900,12 @@
       dom.trialStage.innerHTML = "";
 
       // Horizontal row layout for all trial photos (never split into two rows)
-      dom.trialStage.className = "horizontal-trial-row my-4";
+      dom.trialStage.className = "horizontal-trial-row my-1";
 
       appState.roundTrials.forEach((trial, index) => {
         const card = document.createElement("div");
         card.className =
-          "horizontal-trial-card trial-card relative rounded-3xl overflow-hidden border-4 bg-white shadow-lg aspect-[4/3] cursor-pointer select-none transition transform hover:-translate-y-0.5 " +
+          "horizontal-trial-card trial-card relative rounded-3xl overflow-hidden border-4 bg-white shadow-xl min-h-[260px] sm:min-h-[340px] md:min-h-[380px] aspect-[4/3] cursor-pointer select-none transition transform hover:-translate-y-0.5 " +
           (trial.ticked ? "named-correct border-emerald-600" : "border-white hover:border-indigo-300");
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
@@ -943,9 +915,9 @@
         const img = document.createElement("img");
         img.src = trial.url;
         img.alt = `題目相片 ${index + 1}`;
-        img.className = "w-full h-full object-contain bg-slate-50";
+        img.className = "w-full h-full object-contain bg-slate-50 p-1.5";
         img.onerror = () => {
-          img.src = "https://placehold.co/400x300/e2e8f0/334155?text=題目相片";
+          img.src = "https://placehold.co/480x360/e2e8f0/334155?text=題目相片";
         };
 
         // Full-photo reinforcing tick overlay
@@ -995,21 +967,6 @@
     }
 
     function updateRoundTickStatus() {
-      const tickedCount = appState.roundTrials.filter((t) => t.ticked).length;
-      const totalCount = appState.roundTrials.length;
-      const accuracyPct = totalCount > 0 ? Math.round((tickedCount / totalCount) * 100) : 0;
-      const fullAccuracy = totalCount > 0 && tickedCount === totalCount;
-
-      dom.roundTickCounter.textContent = `已答對剔號：${tickedCount} / ${totalCount}`;
-      dom.roundAccuracyBadge.textContent = `本回合正確率：${accuracyPct}%`;
-
-      dom.roundEndTitle.textContent = fullAccuracy
-        ? `第 ${appState.currentRound} 回合達 100% 全對！圖示已亮起 ${appState.endIcon}`
-        : `第 ${appState.currentRound} 回合正確率 ${accuracyPct}%（未達 100% 全對，圖示維持黑白）`;
-
-      dom.roundEndSubtitle.textContent =
-        `已標記剔號：${tickedCount} / ${totalCount} 張`;
-
       renderTopTenIconsBar();
     }
 
@@ -1249,9 +1206,9 @@
       btn.addEventListener("click", () => {
         appState.endIcon = btn.dataset.icon;
         dom.endIconGroup.querySelectorAll(".end-icon-btn").forEach((b) => {
-          b.className = "end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer";
+          b.className = "end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 transition cursor-pointer";
         });
-        btn.className = "end-icon-btn flex items-center justify-center py-3 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 transition cursor-pointer";
+        btn.className = "end-icon-btn flex items-center justify-center py-2 px-1.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 transition cursor-pointer";
       });
     });
 

@@ -1,485 +1,724 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-HK">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rapid Naming Game — Spaced Retrieval & Active Recall</title>
+  <title>快速命名遊戲 — 間隔提取與主動回憶</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root {
-      --bg: #f4f7fb;
-      --card: #ffffff;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --success: #15803d;
-      --success-bg: #dcfce7;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-    }
+    /* Custom typography and clinical theme styling */
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
 
     body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding: 20px;
+      font-family: "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.45s ease;
     }
 
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
+    .display-font {
+      font-family: "Fredoka", "Noto Sans TC", "PingFang HK", "Microsoft JhengHei", sans-serif;
     }
 
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
+    /* Colourful clinical stage & session themes */
+    body.theme-meadow {
+      background:
+        radial-gradient(circle at 15% 15%, rgba(254, 240, 138, 0.7) 0%, transparent 32%),
+        radial-gradient(circle at 85% 12%, rgba(186, 230, 253, 0.75) 0%, transparent 35%),
+        linear-gradient(180deg, #bae6fd 0%, #dcfce7 42%, #86efac 76%, #22c55e 100%);
     }
 
-    h1 {
-      margin: 0;
-      font-size: 1.5rem;
+    body.theme-planet {
+      background:
+        radial-gradient(circle at 18% 20%, rgba(168, 85, 247, 0.45) 0%, transparent 35%),
+        radial-gradient(circle at 82% 25%, rgba(56, 189, 248, 0.35) 0%, transparent 40%),
+        radial-gradient(circle at 70% 82%, rgba(244, 114, 182, 0.3) 0%, transparent 38%),
+        linear-gradient(180deg, #090d26 0%, #17153b 52%, #2e236c 100%);
     }
 
-    .subtitle {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.92rem;
+    body.theme-sky {
+      background:
+        radial-gradient(circle at 80% 15%, rgba(253, 224, 71, 0.65) 0%, transparent 28%),
+        linear-gradient(180deg, #7dd3fc 0%, #e0f2fe 58%, #fef9c3 100%);
     }
 
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    /* Decorative subtle environmental elements for Meadow and Planet */
+    .bg-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
     }
 
-    .dropzone {
-      border: 2px dashed #64748b;
-      border-radius: 12px;
-      padding: 24px;
-      text-align: center;
-      background: #f8fafc;
-      transition: all 0.2s ease;
-      cursor: pointer;
-    }
-
-    .dropzone.dragover {
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-
-    .dropzone p {
-      margin: 6px 0;
-      color: var(--muted);
-    }
-
-    input[type="file"] {
+    .meadow-hill {
+      position: absolute;
+      bottom: -90px;
+      left: -10%;
+      width: 120%;
+      height: 220px;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      border-radius: 55% 45% 0 0 / 70% 70% 0 0;
+      opacity: 0.7;
       display: none;
     }
 
-    .btn {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      padding: 10px 18px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s ease;
-    }
-
-    .btn:hover {
-      background: var(--primary-hover);
-    }
-
-    .btn.secondary {
-      background: #e2e8f0;
-      color: var(--text);
-    }
-
-    .btn.secondary:hover {
-      background: #cbd5e1;
-    }
-
-    .btn.success {
-      background: var(--success);
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .pool-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-      gap: 12px;
-      margin-top: 16px;
-    }
-
-    .pool-thumb {
-      position: relative;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-      background: #f8fafc;
-      aspect-ratio: 1 / 1;
-    }
-
-    .pool-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    body.theme-meadow .meadow-hill {
       display: block;
     }
 
-    .remove-btn {
+    .planet-orb {
       position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 24px;
-      height: 24px;
+      top: 7%;
+      right: 6%;
+      width: 110px;
+      height: 110px;
       border-radius: 50%;
-      border: none;
-      background: rgba(15, 23, 42, 0.75);
-      color: #fff;
-      font-size: 0.85rem;
-      cursor: pointer;
-      line-height: 1;
-    }
-
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 18px;
-      margin-top: 14px;
-    }
-
-    label.group-label {
-      display: block;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    .count-options,
-    .icon-options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .choice-chip {
-      border: 1.5px solid var(--border);
-      background: #fff;
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 1rem;
-      cursor: pointer;
-      font-weight: 600;
-    }
-
-    .choice-chip.active {
-      border-color: var(--primary);
-      background: #eff6ff;
-      color: var(--primary);
-    }
-
-    .icon-chip {
-      font-size: 1.5rem;
-      padding: 8px 12px;
-    }
-
-    .game-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .round-badge {
-      background: #dbeafe;
-      color: #1e3a8a;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 1rem;
-    }
-
-    .trial-stage {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 16px;
-      margin: 18px 0;
-    }
-
-    .trial-card {
-      position: relative;
-      border: 3px solid var(--border);
-      border-radius: 16px;
-      overflow: hidden;
-      background: #fff;
-      cursor: pointer;
-      aspect-ratio: 4 / 3;
-      transition: transform 0.12s ease, border-color 0.15s ease;
-      user-select: none;
-    }
-
-    .trial-card:hover {
-      transform: translateY(-2px);
-    }
-
-    .trial-card.correct {
-      border-color: var(--success);
-      background: var(--success-bg);
-    }
-
-    .trial-card img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #f8fafc;
-      display: block;
-    }
-
-    .tick-badge {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: var(--success);
-      color: #fff;
-      font-size: 1.5rem;
-      font-weight: 700;
+      background: radial-gradient(circle at 30% 30%, #fda4af, #e11d48 65%, #4c0519 100%);
+      box-shadow: 0 0 36px rgba(244, 63, 94, 0.45);
       display: none;
+    }
+
+    .planet-ring {
+      position: absolute;
+      top: 10.5%;
+      right: 3.5%;
+      width: 170px;
+      height: 42px;
+      border: 6px solid rgba(125, 211, 252, 0.55);
+      border-radius: 50%;
+      transform: rotate(-18deg);
+      display: none;
+    }
+
+    .star-dot {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #fef08a;
+      box-shadow: 0 0 8px #fef08a;
+      display: none;
+      animation: twinkle 2.8s infinite ease-in-out;
+    }
+
+    body.theme-planet .planet-orb,
+    body.theme-planet .planet-ring,
+    body.theme-planet .star-dot {
+      display: block;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Full-photo reinforcing tick overlay */
+    .full-tick-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(21, 128, 61, 0.84);
+      backdrop-filter: blur(2px);
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.92);
+      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    .trial-card.correct .tick-badge {
+    .trial-card.named-correct .full-tick-overlay {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .tick-circle {
+      width: 84px;
+      height: 84px;
+      border-radius: 9999px;
+      background: #ffffff;
+      color: #15803d;
       display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.25rem;
+      font-weight: 800;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);
     }
 
-    .end-banner {
-      text-align: center;
-      padding: 28px 20px;
-      border-radius: 14px;
-      background: #f0fdf4;
-      border: 2px solid #86efac;
-      margin: 16px 0;
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    .end-icon-big {
-      font-size: 3.5rem;
-      display: block;
-      margin-bottom: 8px;
-    }
-
-    .hidden {
-      display: none;
-    }
-
-    .hint {
-      font-size: 0.88rem;
-      color: var(--muted);
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.85) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
   </style>
 </head>
-<body>
-  <div class="container">
-    <header>
+<body class="theme-meadow p-3 sm:p-6">
+  <!-- Decorative Background Layer -->
+  <div class="bg-decor" aria-hidden="true">
+    <div class="meadow-hill"></div>
+    <div class="planet-orb"></div>
+    <div class="planet-ring"></div>
+    <span class="star-dot" style="top: 12%; left: 14%; animation-delay: 0.1s;"></span>
+    <span class="star-dot" style="top: 24%; left: 32%; animation-delay: 0.7s;"></span>
+    <span class="star-dot" style="top: 16%; left: 54%; animation-delay: 1.2s;"></span>
+    <span class="star-dot" style="top: 38%; left: 19%; animation-delay: 1.7s;"></span>
+    <span class="star-dot" style="top: 46%; left: 76%; animation-delay: 0.4s;"></span>
+    <span class="star-dot" style="top: 64%; left: 12%; animation-delay: 1.1s;"></span>
+    <span class="star-dot" style="top: 72%; left: 88%; animation-delay: 1.9s;"></span>
+  </div>
+
+  <div class="app-shell max-w-5xl mx-auto">
+    <!-- Top Header Bar -->
+    <header class="bg-white/90 backdrop-blur-md border border-white/70 rounded-2xl p-4 sm:p-5 mb-5 shadow-lg flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h1>Rapid Naming Game</h1>
-        <p class="subtitle">Spaced retrieval &amp; active recall • 10 rounds • Therapist-guided photo trials</p>
+        <h1 class="display-font text-2xl sm:text-3xl font-bold text-slate-900">
+          快速命名遊戲
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+          間隔提取與主動回憶 • 共 10 回合 • 言語治療訓練工具
+        </p>
       </div>
-      <button id="resetAllBtn" class="btn secondary hidden" type="button">New Setup</button>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Sound Effects Toggle -->
+        <button
+          id="soundToggleBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition cursor-pointer flex items-center gap-1.5"
+          aria-pressed="true"
+          title="切換剔號音效開關"
+        >
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">音效已開啟</span>
+        </button>
+
+        <!-- Step / Session Navigation -->
+        <button
+          id="topResetBtn"
+          type="button"
+          class="hidden px-3.5 py-2 rounded-xl text-sm font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 transition cursor-pointer"
+        >
+          返回相片頁
+        </button>
+      </div>
     </header>
 
-    <!-- SETUP SECTION -->
-    <section id="setupSection" class="card">
-      <h2>1. Choose or Drag Trial Photos</h2>
-      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drag and drop photos or click to choose">
-        <p><strong>Drag &amp; drop photos here</strong> or click below to select from your device</p>
-        <p class="hint">Tip: Select at least as many photos as your chosen items-per-round count (1–5) for varied spaced recall.</p>
-        <button id="chooseFilesBtn" class="btn" type="button">Choose Photos</button>
-        <input id="fileInput" type="file" accept="image/*" multiple />
+    <!-- Message Banner (replaces alert/confirm) -->
+    <div
+      id="messageBanner"
+      class="hidden mb-4 rounded-xl px-4 py-3 text-sm font-semibold bg-rose-100 text-rose-900 border border-rose-300 shadow"
+      role="status"
+    ></div>
+
+    <!-- PAGE 1: PHOTO UPLOAD & SELECTION PAGE -->
+    <section id="photoPage" class="bg-white/95 backdrop-blur-md border border-white/80 rounded-3xl p-5 sm:p-7 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 mb-1">
+            第 1 步（共 2 步）• 選擇相片
+          </span>
+          <h2 class="display-font text-xl sm:text-2xl font-bold text-slate-900">
+            拖曳或從裝置選擇題目相片
+          </h2>
+        </div>
+        <span id="photoCountPill" class="px-3.5 py-1.5 rounded-full text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200">
+          已選 0 張相片
+        </span>
       </div>
 
-      <div id="poolGrid" class="pool-grid"></div>
-      <p id="poolCountText" class="hint">Selected photos: 0</p>
-
-      <hr style="border: none; border-top: 1px solid var(--border); margin: 22px 0;" />
-
-      <h2>2. Session Settings</h2>
-      <div class="controls-grid">
-        <div>
-          <span class="group-label">Photos per round (1 to 5):</span>
-          <div id="countOptions" class="count-options">
-            <button class="choice-chip" data-count="1" type="button">1</button>
-            <button class="choice-chip" data-count="2" type="button">2</button>
-            <button class="choice-chip active" data-count="3" type="button">3</button>
-            <button class="choice-chip" data-count="4" type="button">4</button>
-            <button class="choice-chip" data-count="5" type="button">5</button>
-          </div>
+      <!-- Drag & Drop Zone -->
+      <div
+        id="dropzone"
+        tabindex="0"
+        role="button"
+        aria-label="將相片拖曳至此或點擊從裝置選擇相片"
+        class="border-2 border-dashed border-indigo-400 hover:border-indigo-600 bg-indigo-50/60 hover:bg-indigo-50 rounded-2xl p-6 sm:p-8 text-center transition cursor-pointer"
+      >
+        <div class="text-4xl mb-2" aria-hidden="true">🖼️</div>
+        <p class="text-base sm:text-lg font-semibold text-slate-800">
+          將相片拖曳至此，或點擊從裝置瀏覽相片
+        </p>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1 max-w-xl mx-auto">
+          相片只會保留於本機裝置上。即使只選 1 張相片，每回合亦可重複出現以配合所選的回合題目數量（1 至 5 張）。
+        </p>
+        <div class="mt-4">
+          <button
+            id="choosePhotosBtn"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow transition cursor-pointer"
+          >
+            選擇相片
+          </button>
         </div>
-
-        <div>
-          <span class="group-label">Child's end-of-round icon:</span>
-          <div id="iconOptions" class="icon-options">
-            <button class="choice-chip icon-chip active" data-icon="🌟" type="button" aria-label="Star">🌟</button>
-            <button class="choice-chip icon-chip" data-icon="🏆" type="button" aria-label="Trophy">🏆</button>
-            <button class="choice-chip icon-chip" data-icon="🚀" type="button" aria-label="Rocket">🚀</button>
-            <button class="choice-chip icon-chip" data-icon="🦄" type="button" aria-label="Unicorn">🦄</button>
-            <button class="choice-chip icon-chip" data-icon="🦖" type="button" aria-label="Dinosaur">🦖</button>
-            <button class="choice-chip icon-chip" data-icon="🎈" type="button" aria-label="Balloon">🎈</button>
-          </div>
-        </div>
+        <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
       </div>
 
-      <div style="margin-top: 24px;">
-        <button id="startGameBtn" class="btn success" type="button" disabled>Start 10-Round Game</button>
+      <!-- Selected Photo Thumbnails -->
+      <div id="photoPoolGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 sm:gap-4 mt-6"></div>
+
+      <div class="mt-7 pt-5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs sm:text-sm text-slate-500">
+          請至少選擇 1 張相片，然後前往回合與背景設定。
+        </p>
+        <button
+          id="goToSetupBtn"
+          type="button"
+          disabled
+          class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-base shadow-md transition cursor-pointer"
+        >
+          下一步：回合與背景設定 →
+        </button>
       </div>
     </section>
 
-    <!-- GAME SECTION -->
-    <section id="gameSection" class="card hidden">
-      <div class="game-header">
-        <span id="roundBadge" class="round-badge">Round 1 of 10</span>
-        <span id="scoreSummary" class="hint">Correctly named this round: 0 / 3</span>
+    <!-- PAGE 2: SEPARATED SESSION SETUP PAGE -->
+    <section id="setupPage" class="hidden bg-white/95 backdrop-blur-md border border-white/80 rounded-3xl p-5 sm:p-7 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div>
+          <span class="inline-block text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 mb-1">
+            第 2 步（共 2 步）• 回合與背景設定
+          </span>
+          <h2 class="display-font text-xl sm:text-2xl font-bold text-slate-900">
+            設定每回合相片數量、回合結束圖示與背景
+          </h2>
+        </div>
+        <button
+          id="backToPhotosBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm border border-slate-200 transition cursor-pointer"
+        >
+          ← 返回選擇相片
+        </button>
       </div>
 
-      <p class="hint">Tap a photo when the child names it accurately to toggle the tick (✓).</p>
+      <div class="space-y-6">
+        <!-- Photos Shown Per Round (1 to 5, allowing repetition) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <label class="block text-base font-bold text-slate-900 mb-1">
+            每回合顯示多少張相片？（1 至 5 張）
+          </label>
+          <p class="text-xs sm:text-sm text-slate-600 mb-3">
+            同一回合內相片可重複出現並以隨機次序排列，以配合間隔提取訓練（例如只選 1 張相片亦可顯示 5 次）。遊戲全程共 10 回合。
+          </p>
+          <div id="roundCountGroup" class="grid grid-cols-5 gap-2 sm:gap-3 max-w-md">
+            <button type="button" data-count="1" class="round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-slate-300 bg-white text-slate-800 hover:border-indigo-400 transition cursor-pointer">1</button>
+            <button type="button" data-count="2" class="round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-slate-300 bg-white text-slate-800 hover:border-indigo-400 transition cursor-pointer">2</button>
+            <button type="button" data-count="3" class="round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-indigo-600 bg-indigo-50 text-indigo-800 transition cursor-pointer">3</button>
+            <button type="button" data-count="4" class="round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-slate-300 bg-white text-slate-800 hover:border-indigo-400 transition cursor-pointer">4</button>
+            <button type="button" data-count="5" class="round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-slate-300 bg-white text-slate-800 hover:border-indigo-400 transition cursor-pointer">5</button>
+          </div>
+        </div>
 
-      <div id="trialStage" class="trial-stage"></div>
+        <!-- Child's End-of-Round Icon (10 variations) -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <label class="block text-base font-bold text-slate-900 mb-1">
+            小朋友選擇的回合結束圖示
+          </label>
+          <p class="text-xs sm:text-sm text-slate-600 mb-3">
+            讓小朋友挑選喜歡的圖示，作為每回合結束時的提示與鼓勵標記：
+          </p>
+          <div id="endIconGroup" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 sm:gap-3">
+            <button type="button" data-icon="🚗" data-label="小汽車" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🚗</span><span>小汽車</span>
+            </button>
+            <button type="button" data-icon="🌸" data-label="花朵" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🌸</span><span>花朵</span>
+            </button>
+            <button type="button" data-icon="❤️" data-label="紅心" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">❤️</span><span>紅心</span>
+            </button>
+            <button type="button" data-icon="🐰" data-label="小兔" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🐰</span><span>小兔</span>
+            </button>
+            <button type="button" data-icon="🚀" data-label="火箭" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🚀</span><span>火箭</span>
+            </button>
+            <button type="button" data-icon="🍎" data-label="蘋果" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🍎</span><span>蘋果</span>
+            </button>
+            <button type="button" data-icon="⭐" data-label="星星" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold text-sm transition cursor-pointer">
+              <span class="text-2xl">⭐</span><span>星星</span>
+            </button>
+            <button type="button" data-icon="🚆" data-label="火車" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🚆</span><span>火車</span>
+            </button>
+            <button type="button" data-icon="🐱" data-label="小貓" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🐱</span><span>小貓</span>
+            </button>
+            <button type="button" data-icon="🐶" data-label="小狗" class="end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer">
+              <span class="text-2xl">🐶</span><span>小狗</span>
+            </button>
+          </div>
+        </div>
 
-      <div id="roundCompleteBanner" class="end-banner hidden">
-        <span id="roundEndIcon" class="end-icon-big">🌟</span>
-        <strong id="roundCompleteText">Round Complete!</strong>
+        <!-- Colourful Background Theme Selector -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5">
+          <label class="block text-base font-bold text-slate-900 mb-1">
+            色彩繽紛遊戲背景
+          </label>
+          <p class="text-xs sm:text-sm text-slate-600 mb-3">
+            為治療環節選擇生動活潑的背景主題：
+          </p>
+          <div id="bgThemeGroup" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-theme="theme-meadow" class="bg-theme-btn flex items-center gap-3 p-3.5 rounded-xl border-2 border-indigo-600 bg-emerald-50 text-slate-900 font-bold text-left transition cursor-pointer">
+              <span class="text-2xl">🌿</span>
+              <div>
+                <div class="text-sm font-bold">青翠草地</div>
+                <div class="text-xs text-slate-600 font-normal">翠綠山丘與明媚陽光</div>
+              </div>
+            </button>
+            <button type="button" data-theme="theme-planet" class="bg-theme-btn flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 text-slate-900 font-bold text-left transition cursor-pointer">
+              <span class="text-2xl">🪐</span>
+              <div>
+                <div class="text-sm font-bold">太空星球</div>
+                <div class="text-xs text-slate-600 font-normal">光環星球與閃爍星星</div>
+              </div>
+            </button>
+            <button type="button" data-theme="theme-sky" class="bg-theme-btn flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 text-slate-900 font-bold text-left transition cursor-pointer">
+              <span class="text-2xl">☀️</span>
+              <div>
+                <div class="text-sm font-bold">晴朗藍天</div>
+                <div class="text-xs text-slate-600 font-normal">溫暖日光與柔和天空</div>
+              </div>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-        <button id="nextRoundBtn" class="btn" type="button">Next Round</button>
+      <div class="mt-7 pt-5 border-t border-slate-200 flex justify-end">
+        <button
+          id="startSessionBtn"
+          type="button"
+          class="px-7 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base sm:text-lg shadow-lg transition cursor-pointer"
+        >
+          開始 10 回合遊戲
+        </button>
       </div>
     </section>
 
-    <!-- SUMMARY SECTION -->
-    <section id="summarySection" class="card hidden">
-      <h2>Session Complete (10 Rounds)</h2>
-      <div class="end-banner">
-        <span id="finalIcon" class="end-icon-big">🌟</span>
-        <p id="finalStatsText" style="margin: 8px 0 0; font-size: 1.1rem; font-weight: 600;"></p>
+    <!-- PAGE 3: 10-ROUND RAPID NAMING GAME STAGE -->
+    <section id="gamePage" class="hidden bg-white/90 backdrop-blur-md border-2 border-white/80 rounded-3xl p-4 sm:p-7 shadow-2xl">
+      <!-- Round Progress Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span id="roundPill" class="display-font px-4 py-1.5 rounded-full bg-indigo-600 text-white font-bold text-base sm:text-lg shadow">
+            第 1 / 10 回合
+          </span>
+          <span id="roundTickCounter" class="px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-900 font-bold text-sm border border-emerald-300">
+            已答對剔號：0 / 3
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">
+          <span>回合結束圖示：</span>
+          <span id="headerEndIcon" class="text-xl">⭐</span>
+        </div>
       </div>
-      <div style="display: flex; gap: 10px;">
-        <button id="playAgainBtn" class="btn success" type="button">Play Again (Same Photos)</button>
-        <button id="changePhotosBtn" class="btn secondary" type="button">Change Photos / Settings</button>
+
+      <!-- 10-Round Visual Tracker -->
+      <div id="roundDots" class="grid grid-cols-10 gap-1.5 sm:gap-2 mb-5" aria-label="10 回合進度列"></div>
+
+      <p class="text-xs sm:text-sm font-medium text-slate-700 mb-3">
+        當小朋友正確說出相片名稱時，請點擊相片以顯示全版剔號（✓）與提示音效；再點一下可取消。
+      </p>
+
+      <!-- Photo Trials Stage -->
+      <div id="trialStage" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 my-4"></div>
+
+      <!-- End-of-Round Icon Celebration Banner -->
+      <div
+        id="roundEndBanner"
+        class="pop-in mt-6 rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow"
+      >
+        <div class="flex items-center gap-4">
+          <div id="roundEndIconDisplay" class="text-5xl sm:text-6xl select-none drop-shadow" aria-hidden="true">
+            ⭐
+          </div>
+          <div>
+            <div id="roundEndTitle" class="display-font text-lg sm:text-xl font-bold text-slate-900">
+              第 1 回合結束圖示：星星 ⭐
+            </div>
+            <div id="roundEndSubtitle" class="text-xs sm:text-sm text-slate-600">
+              準備好後可點擊「下一回合」繼續。
+            </div>
+          </div>
+        </div>
+
+        <button
+          id="advanceRoundBtn"
+          type="button"
+          class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-md transition cursor-pointer"
+        >
+          下一回合 →
+        </button>
+      </div>
+    </section>
+
+    <!-- PAGE 4: 10-ROUND SUMMARY -->
+    <section id="summaryPage" class="hidden bg-white/95 backdrop-blur-md border border-white/80 rounded-3xl p-6 sm:p-8 shadow-2xl text-center">
+      <div id="summaryIcon" class="text-6xl sm:text-7xl mb-3 pop-in" aria-hidden="true">⭐</div>
+      <h2 class="display-font text-2xl sm:text-3xl font-bold text-slate-900">
+        已完成全部 10 回合！
+      </h2>
+      <p id="summaryScoreText" class="text-base sm:text-lg font-semibold text-emerald-800 mt-2"></p>
+
+      <div id="roundBreakdownList" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 max-w-2xl mx-auto my-6 text-left"></div>
+
+      <div class="flex flex-wrap justify-center gap-3 mt-6">
+        <button
+          id="replaySameSettingsBtn"
+          type="button"
+          class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-base shadow transition cursor-pointer"
+        >
+          再玩一次 10 回合
+        </button>
+        <button
+          id="backToSetupFromSummaryBtn"
+          type="button"
+          class="px-5 py-3 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-base transition cursor-pointer"
+        >
+          更改回合與背景設定
+        </button>
+        <button
+          id="backToPhotosFromSummaryBtn"
+          type="button"
+          class="px-5 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-base transition cursor-pointer"
+        >
+          更改相片
+        </button>
       </div>
     </section>
   </div>
 
   <script>
+    // Constants for clinical 10-round protocol
     const TOTAL_ROUNDS = 10;
 
-    const state = {
+    // Application state
+    const appState = {
       photos: [], // { id, url, name }
-      photosPerRound: 3,
-      endIcon: "🌟",
+      photosPerRound: 3, // 1 to 5
+      endIcon: "⭐",
+      endIconLabel: "星星",
+      bgTheme: "theme-meadow",
+      soundEnabled: true,
       currentRound: 1,
-      roundItems: [], // { id, url, name, namedCorrectly }
-      roundResults: [], // array of { round, correct, total }
-      recentOrder: []
+      roundTrials: [], // { slotId, photoId, url, name, ticked }
+      roundHistory: [], // { round, ticked, total }
+      recentPhotoIds: [] // tracks recent exposures for spaced recall
     };
 
-    const el = {
+    // Cached DOM references
+    const dom = {
+      messageBanner: document.getElementById("messageBanner"),
+      soundToggleBtn: document.getElementById("soundToggleBtn"),
+      soundIcon: document.getElementById("soundIcon"),
+      soundLabel: document.getElementById("soundLabel"),
+      topResetBtn: document.getElementById("topResetBtn"),
+
+      // Pages
+      photoPage: document.getElementById("photoPage"),
+      setupPage: document.getElementById("setupPage"),
+      gamePage: document.getElementById("gamePage"),
+      summaryPage: document.getElementById("summaryPage"),
+
+      // Photo page controls
       dropzone: document.getElementById("dropzone"),
-      chooseFilesBtn: document.getElementById("chooseFilesBtn"),
+      choosePhotosBtn: document.getElementById("choosePhotosBtn"),
       fileInput: document.getElementById("fileInput"),
-      poolGrid: document.getElementById("poolGrid"),
-      poolCountText: document.getElementById("poolCountText"),
-      countOptions: document.getElementById("countOptions"),
-      iconOptions: document.getElementById("iconOptions"),
-      startGameBtn: document.getElementById("startGameBtn"),
-      setupSection: document.getElementById("setupSection"),
-      gameSection: document.getElementById("gameSection"),
-      summarySection: document.getElementById("summarySection"),
-      resetAllBtn: document.getElementById("resetAllBtn"),
-      roundBadge: document.getElementById("roundBadge"),
-      scoreSummary: document.getElementById("scoreSummary"),
+      photoPoolGrid: document.getElementById("photoPoolGrid"),
+      photoCountPill: document.getElementById("photoCountPill"),
+      goToSetupBtn: document.getElementById("goToSetupBtn"),
+
+      // Setup page controls
+      backToPhotosBtn: document.getElementById("backToPhotosBtn"),
+      roundCountGroup: document.getElementById("roundCountGroup"),
+      endIconGroup: document.getElementById("endIconGroup"),
+      bgThemeGroup: document.getElementById("bgThemeGroup"),
+      startSessionBtn: document.getElementById("startSessionBtn"),
+
+      // Game page controls
+      roundPill: document.getElementById("roundPill"),
+      roundTickCounter: document.getElementById("roundTickCounter"),
+      headerEndIcon: document.getElementById("headerEndIcon"),
+      roundDots: document.getElementById("roundDots"),
       trialStage: document.getElementById("trialStage"),
-      roundCompleteBanner: document.getElementById("roundCompleteBanner"),
-      roundEndIcon: document.getElementById("roundEndIcon"),
-      roundCompleteText: document.getElementById("roundCompleteText"),
-      nextRoundBtn: document.getElementById("nextRoundBtn"),
-      finalIcon: document.getElementById("finalIcon"),
-      finalStatsText: document.getElementById("finalStatsText"),
-      playAgainBtn: document.getElementById("playAgainBtn"),
-      changePhotosBtn: document.getElementById("changePhotosBtn")
+      roundEndBanner: document.getElementById("roundEndBanner"),
+      roundEndIconDisplay: document.getElementById("roundEndIconDisplay"),
+      roundEndTitle: document.getElementById("roundEndTitle"),
+      roundEndSubtitle: document.getElementById("roundEndSubtitle"),
+      advanceRoundBtn: document.getElementById("advanceRoundBtn"),
+
+      // Summary page controls
+      summaryIcon: document.getElementById("summaryIcon"),
+      summaryScoreText: document.getElementById("summaryScoreText"),
+      roundBreakdownList: document.getElementById("roundBreakdownList"),
+      replaySameSettingsBtn: document.getElementById("replaySameSettingsBtn"),
+      backToSetupFromSummaryBtn: document.getElementById("backToSetupFromSummaryBtn"),
+      backToPhotosFromSummaryBtn: document.getElementById("backToPhotosFromSummaryBtn")
     };
 
-    function addFiles(fileList) {
-      const files = Array.from(fileList).filter((f) => f.type.startsWith("image/"));
-      files.forEach((file) => {
-        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        const url = URL.createObjectURL(file);
-        state.photos.push({ id, url, name: file.name });
-      });
-      renderPool();
+    // Web Audio API sound generator (no external audio URLs required)
+    let audioCtx = null;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
     }
 
-    function removePhoto(id) {
-      const idx = state.photos.findIndex((p) => p.id === id);
-      if (idx !== -1) {
-        URL.revokeObjectURL(state.photos[idx].url);
-        state.photos.splice(idx, 1);
-        renderPool();
+    function playTickChime() {
+      if (!appState.soundEnabled) return;
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+
+        const now = ctx.currentTime;
+        // Bright two-note positive chime (C6 -> E6)
+        const notes = [
+          { freq: 1046.5, start: 0, duration: 0.14 },
+          { freq: 1318.51, start: 0.08, duration: 0.24 }
+        ];
+
+        notes.forEach((note) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(note.freq, now + note.start);
+
+          gain.gain.setValueAtTime(0.0001, now + note.start);
+          gain.gain.exponentialRampToValueAtTime(0.24, now + note.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + note.start);
+          osc.stop(now + note.start + note.duration + 0.02);
+        });
+      } catch (err) {
+        // Ignore audio errors on restricted devices
       }
     }
 
-    function renderPool() {
-      el.poolGrid.innerHTML = "";
-      state.photos.forEach((photo) => {
-        const wrap = document.createElement("div");
-        wrap.className = "pool-thumb";
+    function showBanner(msg) {
+      dom.messageBanner.textContent = msg;
+      dom.messageBanner.classList.remove("hidden");
+      setTimeout(() => {
+        dom.messageBanner.classList.add("hidden");
+      }, 4000);
+    }
+
+    function navigateTo(pageName) {
+      dom.photoPage.classList.add("hidden");
+      dom.setupPage.classList.add("hidden");
+      dom.gamePage.classList.add("hidden");
+      dom.summaryPage.classList.add("hidden");
+
+      if (pageName === "photo") {
+        dom.photoPage.classList.remove("hidden");
+        dom.topResetBtn.classList.add("hidden");
+      } else if (pageName === "setup") {
+        dom.setupPage.classList.remove("hidden");
+        dom.topResetBtn.classList.remove("hidden");
+      } else if (pageName === "game") {
+        dom.gamePage.classList.remove("hidden");
+        dom.topResetBtn.classList.remove("hidden");
+      } else if (pageName === "summary") {
+        dom.summaryPage.classList.remove("hidden");
+        dom.topResetBtn.classList.remove("hidden");
+      }
+    }
+
+    function applyBackgroundTheme(themeClass) {
+      appState.bgTheme = themeClass;
+      document.body.classList.remove("theme-meadow", "theme-planet", "theme-sky");
+      document.body.classList.add(themeClass);
+    }
+
+    // Photo management
+    function handleFilesAdded(fileList) {
+      const validFiles = Array.from(fileList).filter((file) => file.type.startsWith("image/"));
+      if (validFiles.length === 0) {
+        showBanner("請選擇有效的相片檔案（例如 JPG 或 PNG）。");
+        return;
+      }
+
+      validFiles.forEach((file) => {
+        const id = `photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const url = URL.createObjectURL(file);
+        appState.photos.push({ id, url, name: file.name });
+      });
+
+      renderPhotoPool();
+    }
+
+    function removePhotoById(id) {
+      const index = appState.photos.findIndex((p) => p.id === id);
+      if (index !== -1) {
+        URL.revokeObjectURL(appState.photos[index].url);
+        appState.photos.splice(index, 1);
+        renderPhotoPool();
+      }
+    }
+
+    function renderPhotoPool() {
+      dom.photoPoolGrid.innerHTML = "";
+
+      appState.photos.forEach((photo, idx) => {
+        const card = document.createElement("div");
+        card.className = "relative group rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 aspect-square shadow-sm";
 
         const img = document.createElement("img");
         img.src = photo.url;
-        img.alt = photo.name;
+        img.alt = photo.name || `已選題目相片 ${idx + 1}`;
+        img.className = "w-full h-full object-cover";
+        img.onerror = () => {
+          img.src = "https://placehold.co/300x300/e2e8f0/334155?text=相片";
+        };
 
-        const btn = document.createElement("button");
-        btn.className = "remove-btn";
-        btn.type = "button";
-        btn.title = "Remove photo";
-        btn.textContent = "×";
-        btn.addEventListener("click", (e) => {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.title = "移除相片";
+        delBtn.setAttribute("aria-label", `移除第 ${idx + 1} 張相片`);
+        delBtn.className = "absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-900/75 hover:bg-rose-600 text-white text-sm font-bold flex items-center justify-center transition cursor-pointer";
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", (e) => {
           e.stopPropagation();
-          removePhoto(photo.id);
+          removePhotoById(photo.id);
         });
 
-        wrap.appendChild(img);
-        wrap.appendChild(btn);
-        el.poolGrid.appendChild(wrap);
+        card.appendChild(img);
+        card.appendChild(delBtn);
+        dom.photoPoolGrid.appendChild(card);
       });
 
-      el.poolCountText.textContent = `Selected photos: ${state.photos.length}`;
-      el.startGameBtn.disabled = state.photos.length === 0;
+      const count = appState.photos.length;
+      dom.photoCountPill.textContent = `已選 ${count} 張相片`;
+      dom.goToSetupBtn.disabled = count === 0;
     }
 
-    function shuffleArray(arr) {
-      const copy = [...arr];
+    // Shuffle helper
+    function shuffleList(items) {
+      const copy = [...items];
       for (let i = copy.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [copy[i], copy[j]] = [copy[j], copy[i]];
@@ -487,189 +726,322 @@
       return copy;
     }
 
-    // Spaced-retrieval-friendly selection: prioritizes items not shown most recently, then randomizes order
-    function buildRoundItems() {
-      const count = Math.min(state.photosPerRound, state.photos.length);
-      const ranked = [...state.photos].sort((a, b) => {
-        const lastA = state.recentOrder.lastIndexOf(a.id);
-        const lastB = state.recentOrder.lastIndexOf(b.id);
-        const scoreA = lastA === -1 ? -999 : lastA + (Math.random() - 0.5) * 2;
-        const scoreB = lastB === -1 ? -999 : lastB + (Math.random() - 0.5) * 2;
-        return scoreA - scoreB;
-      });
+    /**
+     * Generates `photosPerRound` (1..5) trial slots for a round.
+     * Allows repeated photos within a round (e.g., 1 selected photo shown 5 times)
+     * while favouring photos less recently shown for spaced recall, then randomizing display order.
+     */
+    function generateRoundTrials() {
+      const slotCount = appState.photosPerRound;
+      const pool = appState.photos;
+      if (!pool.length) return [];
 
-      const chosen = shuffleArray(ranked.slice(0, count));
-      chosen.forEach((item) => state.recentOrder.push(item.id));
+      const pickedPhotos = [];
+      for (let s = 0; s < slotCount; s++) {
+        // Score each photo so less recently exposed photos have a higher chance of being picked,
+        // while still allowing repeats even when only 1 photo or few photos exist.
+        const weightedCandidates = pool.map((photo) => {
+          const lastSeenIdx = appState.recentPhotoIds.lastIndexOf(photo.id);
+          const recencyGap = lastSeenIdx === -1 ? pool.length + 3 : appState.recentPhotoIds.length - lastSeenIdx;
+          const weight = Math.max(1, recencyGap) + Math.random() * 1.5;
+          return { photo, weight };
+        });
 
-      return chosen.map((item) => ({
-        ...item,
-        namedCorrectly: false
+        weightedCandidates.sort((a, b) => b.weight - a.weight);
+        const chosen = weightedCandidates[0].photo;
+        pickedPhotos.push(chosen);
+        appState.recentPhotoIds.push(chosen.id);
+      }
+
+      // Randomize the order of the trials shown on screen
+      const randomizedTrials = shuffleList(pickedPhotos);
+
+      return randomizedTrials.map((photo, index) => ({
+        slotId: `r${appState.currentRound}-slot${index}-${Math.random().toString(36).slice(2, 6)}`,
+        photoId: photo.id,
+        url: photo.url,
+        name: photo.name,
+        ticked: false
       }));
     }
 
-    function renderRound() {
-      el.roundBadge.textContent = `Round ${state.currentRound} of ${TOTAL_ROUNDS}`;
-      el.roundCompleteBanner.classList.add("hidden");
-      el.nextRoundBtn.textContent =
-        state.currentRound === TOTAL_ROUNDS ? "Finish Session" : "Next Round";
+    function renderRoundDots() {
+      dom.roundDots.innerHTML = "";
+      for (let r = 1; r <= TOTAL_ROUNDS; r++) {
+        const dot = document.createElement("div");
+        const completed = appState.roundHistory.find((h) => h.round === r);
 
-      el.trialStage.innerHTML = "";
-      state.roundItems.forEach((item, index) => {
+        let classes = "h-3 rounded-full transition-all ";
+        if (r === appState.currentRound) {
+          classes += "bg-indigo-600 ring-2 ring-indigo-300 scale-y-125";
+        } else if (completed) {
+          classes += "bg-emerald-500";
+        } else {
+          classes += "bg-slate-200";
+        }
+
+        dot.className = classes;
+        dot.title = `第 ${r} 回合`;
+        dom.roundDots.appendChild(dot);
+      }
+    }
+
+    function renderGameRound() {
+      dom.roundPill.textContent = `第 ${appState.currentRound} / ${TOTAL_ROUNDS} 回合`;
+      dom.headerEndIcon.textContent = appState.endIcon;
+      dom.roundEndIconDisplay.textContent = appState.endIcon;
+      dom.roundEndTitle.textContent = `第 ${appState.currentRound} 回合結束圖示：${appState.endIconLabel} ${appState.endIcon}`;
+      dom.advanceRoundBtn.textContent =
+        appState.currentRound === TOTAL_ROUNDS ? "完成 10 回合 ✓" : "下一回合 →";
+
+      renderRoundDots();
+      dom.trialStage.innerHTML = "";
+
+      // Adjust grid columns cleanly for 1 to 5 slots
+      const count = appState.roundTrials.length;
+      dom.trialStage.className = "grid gap-4 sm:gap-5 my-4 ";
+      if (count === 1) {
+        dom.trialStage.className += "grid-cols-1 max-w-md mx-auto";
+      } else if (count === 2) {
+        dom.trialStage.className += "grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto";
+      } else if (count === 4) {
+        dom.trialStage.className += "grid-cols-2 max-w-3xl mx-auto";
+      } else {
+        dom.trialStage.className += "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
+      }
+
+      appState.roundTrials.forEach((trial, index) => {
         const card = document.createElement("div");
-        card.className = "trial-card" + (item.namedCorrectly ? " correct" : "");
+        card.className =
+          "trial-card relative rounded-3xl overflow-hidden border-4 bg-white shadow-lg aspect-[4/3] cursor-pointer select-none transition transform hover:-translate-y-0.5 " +
+          (trial.ticked ? "named-correct border-emerald-600" : "border-white hover:border-indigo-300");
         card.setAttribute("role", "button");
         card.setAttribute("tabindex", "0");
-        card.setAttribute("aria-pressed", String(item.namedCorrectly));
-        card.setAttribute("aria-label", `Trial photo ${index + 1}, tap to mark named correctly`);
+        card.setAttribute("aria-pressed", String(trial.ticked));
+        card.setAttribute("aria-label", `第 ${index + 1} 張相片，小朋友答對命名時點擊`);
 
         const img = document.createElement("img");
-        img.src = item.url;
-        img.alt = `Trial photo ${index + 1}`;
-
-        const tick = document.createElement("span");
-        tick.className = "tick-badge";
-        tick.textContent = "✓";
-
-        card.appendChild(img);
-        card.appendChild(tick);
-
-        const toggleCorrect = () => {
-          item.namedCorrectly = !item.namedCorrectly;
-          card.classList.toggle("correct", item.namedCorrectly);
-          card.setAttribute("aria-pressed", String(item.namedCorrectly));
-          updateRoundScore();
+        img.src = trial.url;
+        img.alt = `題目相片 ${index + 1}`;
+        img.className = "w-full h-full object-contain bg-slate-50";
+        img.onerror = () => {
+          img.src = "https://placehold.co/400x300/e2e8f0/334155?text=題目相片";
         };
 
-        card.addEventListener("click", toggleCorrect);
+        // Full-photo reinforcing tick overlay
+        const overlay = document.createElement("div");
+        overlay.className = "full-tick-overlay";
+
+        const tickCircle = document.createElement("div");
+        tickCircle.className = "tick-circle";
+        tickCircle.textContent = "✓";
+
+        const tickCaption = document.createElement("span");
+        tickCaption.className = "display-font text-white font-bold text-lg sm:text-xl mt-2 tracking-wide drop-shadow";
+        tickCaption.textContent = "答對了！";
+
+        overlay.appendChild(tickCircle);
+        overlay.appendChild(tickCaption);
+
+        card.appendChild(img);
+        card.appendChild(overlay);
+
+        const toggleTick = () => {
+          const nextState = !trial.ticked;
+          trial.ticked = nextState;
+          card.classList.toggle("named-correct", nextState);
+          card.classList.toggle("border-emerald-600", nextState);
+          card.classList.toggle("border-white", !nextState);
+          card.setAttribute("aria-pressed", String(nextState));
+
+          if (nextState) {
+            playTickChime();
+          }
+          updateRoundTickStatus();
+        };
+
+        card.addEventListener("click", toggleTick);
         card.addEventListener("keydown", (e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
-            toggleCorrect();
+            toggleTick();
           }
         });
 
-        el.trialStage.appendChild(card);
+        dom.trialStage.appendChild(card);
       });
 
-      updateRoundScore();
+      updateRoundTickStatus();
     }
 
-    function updateRoundScore() {
-      const correctCount = state.roundItems.filter((i) => i.namedCorrectly).length;
-      const totalCount = state.roundItems.length;
-      el.scoreSummary.textContent = `Correctly named this round: ${correctCount} / ${totalCount}`;
-      el.roundEndIcon.textContent = state.endIcon;
-      el.roundCompleteText.textContent = `Round ${state.currentRound} End Marker: ${state.endIcon} (${correctCount}/${totalCount} named)`;
-      el.roundCompleteBanner.classList.remove("hidden");
+    function updateRoundTickStatus() {
+      const tickedCount = appState.roundTrials.filter((t) => t.ticked).length;
+      const totalCount = appState.roundTrials.length;
+      dom.roundTickCounter.textContent = `已答對剔號：${tickedCount} / ${totalCount}`;
+      dom.roundEndSubtitle.textContent =
+        `已標記剔號：${tickedCount} / ${totalCount} 張 • 回合結束圖示：${appState.endIcon}`;
     }
 
-    function startSession() {
-      state.currentRound = 1;
-      state.roundResults = [];
-      state.recentOrder = [];
-      state.roundItems = buildRoundItems();
+    function startNewSession() {
+      if (appState.photos.length === 0) {
+        showBanner("請先選擇至少 1 張相片。");
+        navigateTo("photo");
+        return;
+      }
 
-      el.setupSection.classList.add("hidden");
-      el.summarySection.classList.add("hidden");
-      el.gameSection.classList.remove("hidden");
-      el.resetAllBtn.classList.remove("hidden");
+      getAudioContext();
+      appState.currentRound = 1;
+      appState.roundHistory = [];
+      appState.recentPhotoIds = [];
+      appState.roundTrials = generateRoundTrials();
 
-      renderRound();
+      navigateTo("game");
+      renderGameRound();
     }
 
-    function handleNextRound() {
-      const correctCount = state.roundItems.filter((i) => i.namedCorrectly).length;
-      state.roundResults.push({
-        round: state.currentRound,
-        correct: correctCount,
-        total: state.roundItems.length
+    function handleAdvanceRound() {
+      const tickedCount = appState.roundTrials.filter((t) => t.ticked).length;
+      appState.roundHistory.push({
+        round: appState.currentRound,
+        ticked: tickedCount,
+        total: appState.roundTrials.length
       });
 
-      if (state.currentRound < TOTAL_ROUNDS) {
-        state.currentRound += 1;
-        state.roundItems = buildRoundItems();
-        renderRound();
+      if (appState.currentRound < TOTAL_ROUNDS) {
+        appState.currentRound += 1;
+        appState.roundTrials = generateRoundTrials();
+        renderGameRound();
       } else {
-        showSummary();
+        renderSummary();
+        navigateTo("summary");
       }
     }
 
-    function showSummary() {
-      el.gameSection.classList.add("hidden");
-      el.summarySection.classList.remove("hidden");
+    function renderSummary() {
+      dom.summaryIcon.textContent = appState.endIcon;
+      const totalTicked = appState.roundHistory.reduce((sum, item) => sum + item.ticked, 0);
+      const totalTrials = appState.roundHistory.reduce((sum, item) => sum + item.total, 0);
 
-      const totalCorrect = state.roundResults.reduce((sum, r) => sum + r.correct, 0);
-      const totalTrials = state.roundResults.reduce((sum, r) => sum + r.total, 0);
+      dom.summaryScoreText.textContent =
+        `共 ${TOTAL_ROUNDS} 回合 • 已標記剔號總數：${totalTicked} / ${totalTrials}（回合結束圖示：${appState.endIconLabel} ${appState.endIcon}）`;
 
-      el.finalIcon.textContent = state.endIcon;
-      el.finalStatsText.textContent = `Completed all ${TOTAL_ROUNDS} rounds • Total named with tick: ${totalCorrect} / ${totalTrials}`;
+      dom.roundBreakdownList.innerHTML = "";
+      appState.roundHistory.forEach((entry) => {
+        const box = document.createElement("div");
+        box.className = "rounded-xl border border-slate-200 bg-slate-50 p-3";
+        box.innerHTML = `
+          <div class="text-xs font-bold text-slate-500">第 ${entry.round} 回合</div>
+          <div class="text-base font-bold text-slate-900 mt-0.5">${entry.ticked} / ${entry.total} ✓</div>
+        `;
+        dom.roundBreakdownList.appendChild(box);
+      });
     }
 
-    // Event listeners
-    el.chooseFilesBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      el.fileInput.click();
+    // Event Bindings
+    dom.soundToggleBtn.addEventListener("click", () => {
+      appState.soundEnabled = !appState.soundEnabled;
+      dom.soundToggleBtn.setAttribute("aria-pressed", String(appState.soundEnabled));
+      dom.soundIcon.textContent = appState.soundEnabled ? "🔊" : "🔇";
+      dom.soundLabel.textContent = appState.soundEnabled ? "音效已開啟" : "音效已關閉";
+      if (appState.soundEnabled) {
+        playTickChime();
+      }
     });
 
-    el.dropzone.addEventListener("click", () => el.fileInput.click());
-    el.dropzone.addEventListener("keydown", (e) => {
+    dom.topResetBtn.addEventListener("click", () => {
+      navigateTo("photo");
+    });
+
+    dom.choosePhotosBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      dom.fileInput.click();
+    });
+
+    dom.dropzone.addEventListener("click", () => {
+      dom.fileInput.click();
+    });
+
+    dom.dropzone.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        el.fileInput.click();
+        dom.fileInput.click();
       }
     });
 
-    el.dropzone.addEventListener("dragover", (e) => {
+    dom.dropzone.addEventListener("dragover", (e) => {
       e.preventDefault();
-      el.dropzone.classList.add("dragover");
+      dom.dropzone.classList.add("border-indigo-600", "bg-indigo-100/80");
     });
 
-    el.dropzone.addEventListener("dragleave", () => {
-      el.dropzone.classList.remove("dragover");
+    dom.dropzone.addEventListener("dragleave", () => {
+      dom.dropzone.classList.remove("border-indigo-600", "bg-indigo-100/80");
     });
 
-    el.dropzone.addEventListener("drop", (e) => {
+    dom.dropzone.addEventListener("drop", (e) => {
       e.preventDefault();
-      el.dropzone.classList.remove("dragover");
-      addFiles(e.dataTransfer.files);
+      dom.dropzone.classList.remove("border-indigo-600", "bg-indigo-100/80");
+      if (e.dataTransfer && e.dataTransfer.files) {
+        handleFilesAdded(e.dataTransfer.files);
+      }
     });
 
-    el.fileInput.addEventListener("change", (e) => {
-      addFiles(e.target.files);
-      el.fileInput.value = "";
+    dom.fileInput.addEventListener("change", (e) => {
+      handleFilesAdded(e.target.files);
+      dom.fileInput.value = "";
     });
 
-    el.countOptions.querySelectorAll(".choice-chip").forEach((btn) => {
+    dom.goToSetupBtn.addEventListener("click", () => {
+      if (appState.photos.length === 0) {
+        showBanner("請先選擇至少 1 張相片。");
+        return;
+      }
+      navigateTo("setup");
+    });
+
+    dom.backToPhotosBtn.addEventListener("click", () => {
+      navigateTo("photo");
+    });
+
+    // Photos per round (1..5)
+    dom.roundCountGroup.querySelectorAll(".round-count-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        el.countOptions.querySelectorAll(".choice-chip").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.photosPerRound = Number(btn.dataset.count);
+        appState.photosPerRound = Number(btn.dataset.count);
+        dom.roundCountGroup.querySelectorAll(".round-count-btn").forEach((b) => {
+          b.className = "round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-slate-300 bg-white text-slate-800 hover:border-indigo-400 transition cursor-pointer";
+        });
+        btn.className = "round-count-btn py-3 rounded-xl font-bold text-lg border-2 border-indigo-600 bg-indigo-50 text-indigo-800 transition cursor-pointer";
       });
     });
 
-    el.iconOptions.querySelectorAll(".choice-chip").forEach((btn) => {
+    // Child's end-of-round icon (10 options)
+    dom.endIconGroup.querySelectorAll(".end-icon-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        el.iconOptions.querySelectorAll(".choice-chip").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.endIcon = btn.dataset.icon;
-        if (!el.roundCompleteBanner.classList.contains("hidden")) {
-          updateRoundScore();
-        }
+        appState.endIcon = btn.dataset.icon;
+        appState.endIconLabel = btn.dataset.label;
+        dom.endIconGroup.querySelectorAll(".end-icon-btn").forEach((b) => {
+          b.className = "end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 font-semibold text-sm text-slate-800 transition cursor-pointer";
+        });
+        btn.className = "end-icon-btn flex items-center justify-center gap-2 py-3 px-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-semibold text-sm transition cursor-pointer";
       });
     });
 
-    el.startGameBtn.addEventListener("click", startSession);
-    el.nextRoundBtn.addEventListener("click", handleNextRound);
-    el.playAgainBtn.addEventListener("click", startSession);
+    // Background theme selector
+    dom.bgThemeGroup.querySelectorAll(".bg-theme-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const chosenTheme = btn.dataset.theme;
+        applyBackgroundTheme(chosenTheme);
+        dom.bgThemeGroup.querySelectorAll(".bg-theme-btn").forEach((b) => {
+          b.className = "bg-theme-btn flex items-center gap-3 p-3.5 rounded-xl border-2 border-slate-300 bg-white hover:border-indigo-400 text-slate-900 font-bold text-left transition cursor-pointer";
+        });
+        btn.className = "bg-theme-btn flex items-center gap-3 p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-slate-900 font-bold text-left transition cursor-pointer";
+      });
+    });
 
-    const backToSetup = () => {
-      el.gameSection.classList.add("hidden");
-      el.summarySection.classList.add("hidden");
-      el.setupSection.classList.remove("hidden");
-    };
-
-    el.changePhotosBtn.addEventListener("click", backToSetup);
-    el.resetAllBtn.addEventListener("click", backToSetup);
+    dom.startSessionBtn.addEventListener("click", startNewSession);
+    dom.advanceRoundBtn.addEventListener("click", handleAdvanceRound);
+    dom.replaySameSettingsBtn.addEventListener("click", startNewSession);
+    dom.backToSetupFromSummaryBtn.addEventListener("click", () => navigateTo("setup"));
+    dom.backToPhotosFromSummaryBtn.addEventListener("click", () => navigateTo("photo"));
   </script>
 </body>
 </html>
